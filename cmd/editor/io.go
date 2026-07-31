@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	. "github.com/tekugo/zeichenwerk/core"
 	. "github.com/tekugo/zeichenwerk/widgets"
@@ -33,7 +34,15 @@ func (a *App) save() {
 }
 
 func (a *App) writeCurrent() error {
-	if err := os.WriteFile(a.path, []byte(a.editor.Text()), 0o644); err != nil {
+	text := a.editor.Text()
+	if a.trimOnSave {
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			lines[i] = strings.TrimRight(line, " \t")
+		}
+		text = strings.Join(lines, "\n")
+	}
+	if err := os.WriteFile(a.path, []byte(text), 0o644); err != nil {
 		return err
 	}
 	a.dirty = false
@@ -110,4 +119,61 @@ func (a *App) notify(msg string) {
 		return
 	}
 	a.status.Set(" " + msg)
+}
+
+// reloadFile re-reads the current path from disk, discarding any in-memory
+// edits. Confirms first when the buffer is dirty.
+func (a *App) reloadFile() {
+	if a.path == "" {
+		a.notify("no file to reload")
+		return
+	}
+	load := func() {
+		if err := a.openPath(a.path); err != nil {
+			a.notify(fmt.Sprintf("reload failed: %v", err))
+		} else {
+			a.notify(fmt.Sprintf("reloaded %s", filepath.Base(a.path)))
+		}
+	}
+	if a.dirty {
+		a.ui.Confirm("Reload?",
+			"Current buffer has unsaved changes. Reload from disk anyway?",
+			load, nil,
+		)
+		return
+	}
+	load()
+}
+
+// newBuffer clears the editor and resets the path. Confirms first when the
+// buffer is dirty so accidental palette clicks don't drop the user's work.
+func (a *App) newBuffer() {
+	reset := func() {
+		a.editor.SetContent([]string{""})
+		a.editor.MoveTo(0, 0)
+		a.path = ""
+		a.dirty = false
+		a.paintMask = map[[2]int]int{}
+		a.refreshChrome()
+	}
+	if a.dirty {
+		a.ui.Confirm("New buffer?",
+			"Current buffer has unsaved changes. Start a new buffer anyway?",
+			reset, nil,
+		)
+		return
+	}
+	reset()
+}
+
+// toggleTrimOnSave flips whether trailing whitespace is stripped on save.
+// The change takes effect on the next save; existing buffer content is left
+// untouched.
+func (a *App) toggleTrimOnSave() {
+	a.trimOnSave = !a.trimOnSave
+	if a.trimOnSave {
+		a.notify("trim trailing whitespace on save: on")
+	} else {
+		a.notify("trim trailing whitespace on save: off")
+	}
 }

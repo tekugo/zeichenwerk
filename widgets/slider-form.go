@@ -20,7 +20,9 @@ type SliderForm struct {
 
 func (f *SliderForm) Name() string  { return "Slider" }
 func (f *SliderForm) Group() string { return "input" }
-func (f *SliderForm) Help() string  { return "Horizontal int range input — compact at h=1, rounded box at h≥2" }
+func (f *SliderForm) Help() string {
+	return "Horizontal int range input — compact at h=1, rounded box at h≥2"
+}
 
 func (f *SliderForm) Load(w core.Widget) {
 	s := w.(*Slider)

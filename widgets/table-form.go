@@ -64,6 +64,6 @@ func (f *TableForm) Emit(w io.Writer, mode string) error {
 // using the widget.
 type emptyTableProvider struct{}
 
-func (emptyTableProvider) Length() int              { return 0 }
-func (emptyTableProvider) Columns() []TableColumn   { return nil }
-func (emptyTableProvider) Str(row, col int) string  { return "" }
+func (emptyTableProvider) Length() int             { return 0 }
+func (emptyTableProvider) Columns() []TableColumn  { return nil }
+func (emptyTableProvider) Str(row, col int) string { return "" }

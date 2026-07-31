@@ -26,6 +26,11 @@ type App struct {
 	lineDraw bool
 	border   string
 
+	// findQuery is the most recent search string; reused by Find Next.
+	findQuery string
+	// trimOnSave strips trailing whitespace from every line on save when true.
+	trimOnSave bool
+
 	// paintMask tracks the *true* stroke mask for every cell we've painted
 	// in the current session, keyed by [row, col]. Glyph reverse-lookup is
 	// lossy for straight runes (`─` could be a passing-through line OR the
@@ -109,7 +114,7 @@ func (a *App) wireEvents() {
 // Mode toggles and the markdown preview are reachable only through the
 // command palette (Ctrl+P) to avoid clashing with terminal bindings like
 // Ctrl+M (Enter) and tmux's Ctrl+B prefix.
-const shortcutsHint = "^P pal  ^O open  ^S save  ^K del-line  ^Q quit "
+const shortcutsHint = "^P pal  ^O open  ^S save  ^F find  ^G goto  ^Q quit "
 
 // refreshChrome rebuilds the status bar from the current app state. The line
 // is split into a left section (filename, dirty marker, cursor position, and

@@ -22,7 +22,9 @@ type FilterForm struct {
 
 func (f *FilterForm) Name() string  { return "Filter" }
 func (f *FilterForm) Group() string { return "input" }
-func (f *FilterForm) Help() string  { return "Filter input that progressively filters a bound List or Tree" }
+func (f *FilterForm) Help() string {
+	return "Filter input that progressively filters a bound List or Tree"
+}
 
 func (f *FilterForm) Load(w core.Widget) {
 	x := w.(*Filter)

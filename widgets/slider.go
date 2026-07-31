@@ -328,4 +328,3 @@ func (s *Slider) handleMouse(evt *tcell.EventMouse) bool {
 	s.Set(v)
 	return true
 }
-

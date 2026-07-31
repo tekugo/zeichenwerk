@@ -131,8 +131,8 @@ r.On(EvtChange, func(_ Widget, _ Event, data ...any) bool {
 		Summary:  "Dropdown selection with key/label pairs.",
 		DocFile:  "select.md",
 		DemoFn:   selectDemo,
-		Builder: `builder.Select("sex", "f", "Female", "m", "Male", "d", "Diverse")`,
-		Compose: `compose.Select("sex", "", []string{"f", "Female", "m", "Male", "d", "Diverse"})`,
+		Builder:  `builder.Select("sex", "f", "Female", "m", "Male", "d", "Diverse")`,
+		Compose:  `compose.Select("sex", "", []string{"f", "Female", "m", "Male", "d", "Diverse"})`,
 	},
 	{
 		Category: "Input",

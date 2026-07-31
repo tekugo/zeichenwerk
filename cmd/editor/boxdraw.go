@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/gdamore/tcell/v3"
 	. "github.com/tekugo/zeichenwerk/core"
 	. "github.com/tekugo/zeichenwerk/widgets"
@@ -309,6 +311,89 @@ func overwriteAt(e *Editor, row, col int, r rune) {
 		e.DeleteForward()
 	}
 	e.Insert(r)
+}
+
+// insertBox prompts for a `WxH` dimension and paints an outlined box of that
+// size with the active theme border, anchored at the current cursor cell.
+// Empty input is silently ignored; malformed input shows a notification so
+// the user knows why nothing happened.
+func (a *App) insertBox() {
+	a.ui.Prompt("Insert Box", "Width x Height (e.g. 20x5):", func(text string) {
+		text = strings.TrimSpace(text)
+		if text == "" {
+			return
+		}
+		w, h, ok := parseDims(text)
+		if !ok || w < 2 || h < 2 {
+			a.notify("invalid dimensions: use WxH with W,H >= 2")
+			return
+		}
+		border := a.activeBorder()
+		if border == nil {
+			a.notify("no border available")
+			return
+		}
+		a.paintBox(border, w, h)
+	}, nil)
+}
+
+// paintBox paints the rectangular border of size w x h with its top-left at
+// the current cursor cell. The cursor is left at the top-left after the
+// operation.
+func (a *App) paintBox(b *Border, w, h int) {
+	row, col := a.editor.Line(), a.editor.Column()
+	paint := func(r, c, mask int) {
+		merged := mask | a.cellMask(r, c)
+		a.paintMask[[2]int{r, c}] = merged
+		overwriteAt(a.editor, r, c, borderGlyph(b, merged))
+	}
+
+	// Corners
+	paint(row, col, strokeD|strokeR)         // ┌
+	paint(row, col+w-1, strokeD|strokeL)     // ┐
+	paint(row+h-1, col, strokeU|strokeR)     // └
+	paint(row+h-1, col+w-1, strokeU|strokeL) // ┘
+	// Top + bottom edges
+	for c := col + 1; c < col+w-1; c++ {
+		paint(row, c, strokeL|strokeR)
+		paint(row+h-1, c, strokeL|strokeR)
+	}
+	// Left + right edges
+	for r := row + 1; r < row+h-1; r++ {
+		paint(r, col, strokeU|strokeD)
+		paint(r, col+w-1, strokeU|strokeD)
+	}
+	a.editor.MoveTo(row, col)
+}
+
+// parseDims parses "<int>x<int>" (case-insensitive on `x`) into width and
+// height. Returns ok=false for any malformed input.
+func parseDims(s string) (int, int, bool) {
+	lower := strings.ToLower(s)
+	idx := strings.IndexAny(lower, "x*,")
+	if idx <= 0 || idx == len(lower)-1 {
+		return 0, 0, false
+	}
+	w, ok1 := atoiPositive(strings.TrimSpace(lower[:idx]))
+	h, ok2 := atoiPositive(strings.TrimSpace(lower[idx+1:]))
+	if !ok1 || !ok2 {
+		return 0, 0, false
+	}
+	return w, h, true
+}
+
+func atoiPositive(s string) (int, bool) {
+	if s == "" {
+		return 0, false
+	}
+	n := 0
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return 0, false
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n, n > 0
 }
 
 // pickBorder opens a popup listing every border style registered in the

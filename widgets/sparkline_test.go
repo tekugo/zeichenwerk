@@ -207,8 +207,8 @@ func TestSparkline_H2_LevelZero_BottomLowest_TopSpace(t *testing.T) {
 	s.SetMax(1)
 	s.SetProvider(FloatSlice{0})
 	cs := renderSparkline(s, 1, 2)
-	top := cs.Get(0,  0)
-	bot := cs.Get(0,  1)
+	top := cs.Get(0, 0)
+	bot := cs.Get(0, 1)
 	if top != " " {
 		t.Errorf("top row = %q; want space", top)
 	}
@@ -227,8 +227,8 @@ func TestSparkline_H2_LevelOne_BothFullBlock(t *testing.T) {
 	s.SetMax(1)
 	s.SetProvider(FloatSlice{1})
 	cs := renderSparkline(s, 1, 2)
-	top := cs.Get(0,  0)
-	bot := cs.Get(0,  1)
+	top := cs.Get(0, 0)
+	bot := cs.Get(0, 1)
 	if top != "█" {
 		t.Errorf("top row = %q; want █", top)
 	}
@@ -245,7 +245,7 @@ func TestSparkline_H4_LevelOne_AllFullBlock(t *testing.T) {
 	s.SetProvider(FloatSlice{1})
 	cs := renderSparkline(s, 1, 4)
 	for row := 0; row < 4; row++ {
-		ch := cs.Get(0,  row)
+		ch := cs.Get(0, row)
 		if ch != "█" {
 			t.Errorf("row %d = %q; want █", row, ch)
 		}
@@ -264,12 +264,12 @@ func TestSparkline_SeriesLongerThanWidth_ShowsRightmost(t *testing.T) {
 	s.SetProvider(FloatSlice{0, 0, 0, 0, 1})
 	cs := renderSparkline(s, 3, 1)
 	// col 2 (rightmost) → newest value 1 → '█'
-	if cs.Get(2,  0) != "█" {
-		t.Errorf("rightmost col = %q; want █ (most recent value)", cs.Get(2,  0))
+	if cs.Get(2, 0) != "█" {
+		t.Errorf("rightmost col = %q; want █ (most recent value)", cs.Get(2, 0))
 	}
 	// col 0 → value 0 → '▁'
-	if cs.Get(0,  0) != "▁" {
-		t.Errorf("col 0 = %q; want ▁", cs.Get(0,  0))
+	if cs.Get(0, 0) != "▁" {
+		t.Errorf("col 0 = %q; want ▁", cs.Get(0, 0))
 	}
 }
 
@@ -279,7 +279,7 @@ func TestSparkline_SeriesShorterThanWidth_PadsLeft(t *testing.T) {
 	cs := renderSparkline(s, 4, 1)
 	// cols 0,1,2 have no data → blank; col 3 has data
 	for col := 0; col < 3; col++ {
-		ch := cs.Get(col,  0)
+		ch := cs.Get(col, 0)
 		if ch != " " {
 			t.Errorf("blank col %d = %q; want space", col, ch)
 		}
@@ -293,7 +293,7 @@ func TestSparkline_SeriesShorterThanWidth_PadsAllRows(t *testing.T) {
 	// cols 0,1 have no data → all rows blank
 	for col := 0; col < 2; col++ {
 		for row := 0; row < 2; row++ {
-			ch := cs.Get(col,  row)
+			ch := cs.Get(col, row)
 			if ch != " " {
 				t.Errorf("blank col %d row %d = %q; want space", col, row, ch)
 			}
@@ -323,8 +323,8 @@ func TestSparkline_Threshold_HighStyleApplied(t *testing.T) {
 	s.SetBounds(0, 0, 2, 1)
 	s.Render(r)
 
-	lowFG := cs.Fg(0,  0)
-	highFG := cs.Fg(1,  0)
+	lowFG := cs.Fg(0, 0)
+	highFG := cs.Fg(1, 0)
 	if lowFG != "low-fg" {
 		t.Errorf("below-threshold fg = %q; want low-fg", lowFG)
 	}
@@ -350,7 +350,7 @@ func TestSparkline_Threshold_AllRowsGetColumnStyle(t *testing.T) {
 	s.Render(r)
 
 	for row := 0; row < 3; row++ {
-		fg := cs.Fg(0,  row)
+		fg := cs.Fg(0, row)
 		if fg != "high-fg" {
 			t.Errorf("row %d fg = %q; want high-fg (all rows share column style)", row, fg)
 		}
@@ -375,7 +375,7 @@ func TestSparkline_Gradient_BelowThreshold_UsesBaseColor(t *testing.T) {
 	s.SetBounds(0, 0, 1, 1)
 	s.Render(r)
 
-	fg := cs.Fg(0,  0)
+	fg := cs.Fg(0, 0)
 	if fg != "#000000" {
 		t.Errorf("value below threshold: fg = %q; want #000000 (base color)", fg)
 	}
@@ -399,7 +399,7 @@ func TestSparkline_Gradient_AtMax_UsesHighColor(t *testing.T) {
 	s.SetBounds(0, 0, 1, 1)
 	s.Render(r)
 
-	fg := cs.Fg(0,  0)
+	fg := cs.Fg(0, 0)
 	if fg != "#ffffff" {
 		t.Errorf("value at max: fg = %q; want #ffffff (high color)", fg)
 	}
@@ -425,7 +425,7 @@ func TestSparkline_Gradient_Midpoint_IsInterpolated(t *testing.T) {
 	s.SetBounds(0, 0, 1, 1)
 	s.Render(r)
 
-	fg := cs.Fg(0,  0)
+	fg := cs.Fg(0, 0)
 	if fg != "#808080" {
 		t.Errorf("midpoint gradient: fg = %q; want #808080", fg)
 	}
@@ -449,7 +449,7 @@ func TestSparkline_Gradient_False_HardCutoff(t *testing.T) {
 	s.SetBounds(0, 0, 1, 1)
 	s.Render(r)
 
-	fg := cs.Fg(0,  0)
+	fg := cs.Fg(0, 0)
 	if fg != "#ffffff" {
 		t.Errorf("hard cutoff above threshold: fg = %q; want #ffffff", fg)
 	}
@@ -472,9 +472,9 @@ func TestSparkline_Gradient_AllRowsSameColor(t *testing.T) {
 	s.SetBounds(0, 0, 1, 3) // 3 rows
 	s.Render(r)
 
-	fg0 := cs.Fg(0,  0)
-	fg1 := cs.Fg(0,  1)
-	fg2 := cs.Fg(0,  2)
+	fg0 := cs.Fg(0, 0)
+	fg1 := cs.Fg(0, 1)
+	fg2 := cs.Fg(0, 2)
 	if fg0 != fg1 || fg1 != fg2 {
 		t.Errorf("all rows should share the same gradient color, got %q %q %q", fg0, fg1, fg2)
 	}
@@ -496,7 +496,7 @@ func TestSparkline_Threshold_Zero_Disabled(t *testing.T) {
 	s.SetBounds(0, 0, 1, 1)
 	s.Render(r)
 
-	fg := cs.Fg(0,  0)
+	fg := cs.Fg(0, 0)
 	if fg != "base-fg" {
 		t.Errorf("threshold=0: fg = %q; want base-fg (high style should not apply)", fg)
 	}
@@ -519,11 +519,11 @@ func TestSparkline_RingBufferProvider(t *testing.T) {
 	cs := renderSparkline(s, 3, 1)
 
 	// col 2 (rightmost) = newest = 3 = max → '█'
-	if cs.Get(2,  0) != "█" {
-		t.Errorf("rightmost col = %q; want █", cs.Get(2,  0))
+	if cs.Get(2, 0) != "█" {
+		t.Errorf("rightmost col = %q; want █", cs.Get(2, 0))
 	}
 	// col 0 (leftmost) = oldest = 1 = min → '▁'
-	if cs.Get(0,  0) != "▁" {
-		t.Errorf("leftmost col = %q; want ▁", cs.Get(0,  0))
+	if cs.Get(0, 0) != "▁" {
+		t.Errorf("leftmost col = %q; want ▁", cs.Get(0, 0))
 	}
 }

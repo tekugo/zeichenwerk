@@ -67,7 +67,8 @@ func (t *Tabs) Hint() (int, int) {
 		width += len([]rune(tab))
 	}
 	width += len(t.tabs)*2 + 2
-	return width, 2
+	height := 2
+	return width, height
 }
 
 // ---- Tabs Methods ---------------------------------------------------------

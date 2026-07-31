@@ -32,6 +32,9 @@ type Editor struct {
 	indent   bool         // Auto-indent
 	disabled bool         // Read-only flag
 
+	// highlighter supplies per-line styling; nil means one style throughout.
+	highlighter Highlighter
+
 	// ---- Selection State ----
 	selecting  bool // true when a selection is active
 	markLine   int  // anchor line   (valid only when selecting)
@@ -60,6 +63,15 @@ func NewEditor(id, class string) *Editor {
 }
 
 // ---- Widget Methods -------------------------------------------------------
+
+// changed reports an edit: the highlighter's cache from the cursor line on is
+// stale, and anybody listening gets the usual event.
+func (e *Editor) changed() {
+	if e.highlighter != nil {
+		e.highlighter.Invalidate(e.line)
+	}
+	e.Dispatch(e, EvtChange)
+}
 
 // Apply applies a theme style to the component.
 func (e *Editor) Apply(theme *Theme) {
@@ -158,7 +170,7 @@ func (e *Editor) SetContent(lines []string) {
 	e.offsetY = 0
 	e.ClearSelection()
 	e.updateLongestLine()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -239,6 +251,48 @@ func (e *Editor) SelectAll() {
 	e.Refresh()
 }
 
+// SetSelection programmatically sets the selection to the range from
+// (startLine, startCol) to (endLine, endCol). The mark is placed at the
+// start and the cursor at the end so subsequent navigation continues from
+// just past the highlighted range. Coordinates are clamped to document
+// bounds; an empty range (start == end) clears any existing selection.
+func (e *Editor) SetSelection(startLine, startCol, endLine, endCol int) {
+	defer e.Dispatch(e, EvtMove)
+	clamp := func(line, col int) (int, int) {
+		if line < 0 {
+			line = 0
+		} else if line >= len(e.content) {
+			line = len(e.content) - 1
+		}
+		ll := e.content[line].Length()
+		if col < 0 {
+			col = 0
+		} else if col > ll {
+			col = ll
+		}
+		return line, col
+	}
+	startLine, startCol = clamp(startLine, startCol)
+	endLine, endCol = clamp(endLine, endCol)
+
+	if startLine == endLine && startCol == endCol {
+		e.ClearSelection()
+		e.line = startLine
+		e.column = startCol
+		e.adjustViewport()
+		e.Refresh()
+		return
+	}
+
+	e.selecting = true
+	e.markLine = startLine
+	e.markColumn = startCol
+	e.line = endLine
+	e.column = endCol
+	e.adjustViewport()
+	e.Refresh()
+}
+
 // SelectionText returns the selected text as a newline-separated string.
 func (e *Editor) SelectionText() string {
 	startLine, startCol, endLine, endCol, ok := e.selectionBounds()
@@ -305,7 +359,7 @@ func (e *Editor) DeleteSelection() {
 	e.ClearSelection()
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -373,7 +427,7 @@ func (e *Editor) Paste() {
 
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -675,7 +729,7 @@ func (e *Editor) Delete() {
 
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -704,7 +758,7 @@ func (e *Editor) DeleteForward() {
 
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -756,7 +810,7 @@ func (e *Editor) Enter() {
 
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -785,7 +839,7 @@ func (e *Editor) Insert(ch rune) {
 
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -798,7 +852,7 @@ func (e *Editor) insertTabAsSpaces() {
 	}
 	e.updateLongestLine()
 	e.adjustViewport()
-	e.Dispatch(e, EvtChange)
+	e.changed()
 	e.Refresh()
 }
 
@@ -995,6 +1049,9 @@ func (e *Editor) renderLine(r *Renderer, lineIdx, textX, textY, usableW int) {
 	startLine, startCol, endLine, endCol, ok := e.selectionBounds()
 	if !ok || lineIdx < startLine || lineIdx > endLine {
 		// No selection on this line — render normally.
+		if e.renderHighlighted(r, lineIdx, line, textX, textY, usableW, normalStyle) {
+			return
+		}
 		r.Set(normalStyle.Foreground(), normalStyle.Background(), normalStyle.Font())
 		r.Text(textX, textY, e.getVisibleLineContent(line, e.offsetX, usableW, e.tab), usableW)
 		return
@@ -1027,9 +1084,41 @@ func (e *Editor) renderLine(r *Renderer, lineIdx, textX, textY, usableW int) {
 		selStyle = normalStyle
 	}
 
-	e.renderVisualRange(r, runes, 0, visualSelStart, textX, textY, usableW, normalStyle)
+	// The highlighted line goes down first and the selection over it, so a
+	// selected keyword reads as selected rather than as two half-styles.
+	if !e.renderHighlighted(r, lineIdx, line, textX, textY, usableW, normalStyle) {
+		e.renderVisualRange(r, runes, 0, visualSelStart, textX, textY, usableW, normalStyle)
+		e.renderVisualRange(r, runes, visualSelEnd, e.offsetX+usableW, textX, textY, usableW, normalStyle)
+	}
 	e.renderVisualRange(r, runes, visualSelStart, visualSelEnd, textX, textY, usableW, selStyle)
-	e.renderVisualRange(r, runes, visualSelEnd, e.offsetX+usableW, textX, textY, usableW, normalStyle)
+}
+
+// renderHighlighted draws a line through the highlighter's runs, and reports
+// whether it did. The run boundaries are rune indices in the raw line; they are
+// converted to visual columns here, so a highlighter never sees a tab width.
+func (e *Editor) renderHighlighted(r *Renderer, lineIdx int, line string, textX, textY, usableW int, normalStyle *Style) bool {
+	runs := e.runsFor(lineIdx, len([]rune(line)))
+	if len(runs) == 0 {
+		return false
+	}
+
+	runes := []rune(expandTabs(line, e.tab))
+	at := 0
+	for _, run := range runs {
+		from := charToVisualCol(line, run.Start, e.tab)
+		to := charToVisualCol(line, run.End, e.tab)
+		if at < from {
+			e.renderVisualRange(r, runes, at, from, textX, textY, usableW, normalStyle)
+		}
+		style := r.Theme.Get(run.Style)
+		if style == nil {
+			style = normalStyle
+		}
+		e.renderVisualRange(r, runes, from, to, textX, textY, usableW, style)
+		at = to
+	}
+	e.renderVisualRange(r, runes, at, e.offsetX+usableW, textX, textY, usableW, normalStyle)
+	return true
 }
 
 // renderVisualRange renders a horizontal slice [visStart, visEnd) of the

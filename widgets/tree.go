@@ -201,13 +201,13 @@ func (t *Tree) Hint() (int, int) {
 	if t.hwidth != 0 || t.hheight != 0 {
 		return t.hwidth, t.hheight
 	}
+	// The same geometry Render uses, or the tree asks for less width than it
+	// draws and the ends of its labels are cut off: three cells per ancestor
+	// level, three for the connector, three for the indicator, and one for the
+	// scrollbar.
 	maxW := 0
 	for _, item := range t.flat {
-		w := item.depth*2 + 2 + 2 + len([]rune(item.node.text))
-		if item.depth == 0 {
-			w = 2 + len([]rune(item.node.text)) // no connector for top-level
-		}
-		if w > maxW {
+		if w := 3*item.depth + 3 + len([]rune(item.node.text)) + 1; w > maxW {
 			maxW = w
 		}
 	}
@@ -215,6 +215,13 @@ func (t *Tree) Hint() (int, int) {
 }
 
 // Render draws the visible rows of the tree.
+// indicatorWidth is the field the expand marker is drawn in, in cells. Every
+// row spends the same on it so that labels start at one predictable column:
+// three cells per ancestor level, three for the connector, and this. Three
+// rather than two because the themes put a space beside the glyph, and a
+// marker pressed against the name reads as part of it.
+const indicatorWidth = 3
+
 func (t *Tree) Render(r *Renderer) {
 	t.Component.Render(r)
 
@@ -300,9 +307,15 @@ func (t *Tree) Render(r *Renderer) {
 		} else {
 			indicator = strCollapsed
 		}
+		// The indicator gets a field of its own, the same width whatever is in
+		// it. Measuring the string instead — and in bytes, which is what this
+		// did — made an expandable row start two columns further right than a
+		// leaf, because "▼" is one cell and three bytes while a leaf's blank
+		// indicator is two of each. Anything lined up against the label came
+		// out ragged, and the deeper the tree the worse it read.
 		r.Set(fg, bg, font)
-		r.Text(col, rowY, indicator, len(indicator))
-		col += len(indicator) - 1
+		r.Text(col, rowY, indicator, indicatorWidth)
+		col += indicatorWidth
 
 		// Draw text, truncated to remaining width
 		remaining := cx + tw - col

@@ -143,7 +143,7 @@ func AddDefaultStyles(theme *Theme) {
 		NewStyle("commands/input").WithColors("$fg0", "$bg3").WithBorder("none").WithCursor("*bar"),
 		NewStyle("commands/item").WithColors("$fg1", "$bg2"),
 		NewStyle("commands/item:focused").WithColors("$bg0", "$cyan").WithFont("bold"),
-		NewStyle("commands/shortcut").WithColors("$fg3", "$bg2"),
+		NewStyle("commands/shortcut").WithColors("$fg2", "$bg2"),
 		NewStyle("commands/shortcut:focused").WithColors("$bg1", "$cyan"),
 		NewStyle("commands/group").WithColors("$fg3", "$bg2").WithFont("bold"),
 		NewStyle("colorpanel").WithColors("$fg1", "$bg1").WithBorder("thin"),

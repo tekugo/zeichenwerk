@@ -43,7 +43,7 @@ func registerKinds(t *testing.T, d *designer.Designer) {
 //  3. Container closes carry the "// Kind#id" marker comment.
 func TestGenerateFragment_RoundTrip(t *testing.T) {
 	type expectation struct {
-		name string  // human-readable test case label
+		name string           // human-readable test case label
 		root func() Container // tree builder
 		// callsInOrder lists method/identifier names that must
 		// appear in this exact order somewhere in the output.

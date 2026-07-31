@@ -51,6 +51,15 @@ func (a *App) handleKey(ev *tcell.EventKey) bool {
 			a.save()
 		}
 		return true
+	case tcell.KeyCtrlF:
+		a.find()
+		return true
+	case tcell.KeyF3:
+		a.findNext()
+		return true
+	case tcell.KeyCtrlG:
+		a.gotoLine()
+		return true
 	case tcell.KeyCtrlK:
 		a.deleteLine()
 		return true
@@ -103,17 +112,23 @@ func (a *App) quit() {
 // reachable only through the palette.
 func (a *App) registerCommands() {
 	c := a.ui.Commands()
+	c.Register("File", "New Buffer", "", a.newBuffer)
 	c.Register("File", "Open File", "Ctrl+O", a.openWithChooser)
+	c.Register("File", "Reload File", "", a.reloadFile)
 	c.Register("File", "Save File", "Ctrl+S", a.save)
 	c.Register("File", "Save File As", "Ctrl+Shift+S", a.saveAs)
+	c.Register("File", "Toggle Trim Trailing Whitespace on Save", "", a.toggleTrimOnSave)
 	c.Register("File", "Quit", "Ctrl+Q", a.quit)
 
 	c.Register("View", "Markdown Preview", "", a.showPreview)
 
+	c.Register("Edit", "Find", "Ctrl+F", a.find)
+	c.Register("Edit", "Find Next", "F3", a.findNext)
+	c.Register("Edit", "Go to Line", "Ctrl+G", a.gotoLine)
 	c.Register("Edit", "Delete Line", "Ctrl+K", a.deleteLine)
 
 	c.Register("Drawing", "Toggle Box-Drawing (numpad)", "", a.toggleBoxDraw)
 	c.Register("Drawing", "Toggle Line-Drawing (arrows)", "", a.toggleLineDraw)
 	c.Register("Drawing", "Pick Border Style", "", a.pickBorder)
+	c.Register("Drawing", "Insert Box (WxH)", "", a.insertBox)
 }
-

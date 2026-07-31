@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime/debug"
 	"sync"
+	"sync/atomic"
 
 	"github.com/gdamore/tcell/v3"
 	. "github.com/tekugo/zeichenwerk/core"
@@ -70,7 +71,11 @@ type UI struct {
 
 	// State management
 	debug bool // Debug mode flag for showing debug information overlay and logging
-	dirty bool // Flag indicating if a screen redraw is needed due to state changes
+	// dirty marks that a full redraw is due. It is atomic because Refresh is
+	// part of the contract for background work: a goroutine that finishes a
+	// slow job — a language server answering, a process ending — has to be
+	// able to ask for the screen back.
+	dirty atomic.Bool
 
 	// Event handling channels
 	events   chan tcell.Event // Buffered channel for incoming tcell events (keyboard, mouse, resize)
@@ -146,12 +151,12 @@ func NewUI(theme *Theme, root Container) *UI {
 		layers:    []Container{},
 		debug:     false,
 		tableLog:  NewTableLog(2000),
-		dirty:     true, // Initial draw needed
 		quit:      make(chan struct{}),
 		events:    make(chan tcell.Event, 10),
 		redraw:    make(chan Widget, 10), // Initialize redraw channel with buffer
 		refresh:   make(chan struct{}, 1),
 	}
+	ui.dirty.Store(true) // the first frame always has to be drawn
 
 	if root != nil {
 		ui.Add(root)
@@ -404,7 +409,7 @@ func (ui *UI) Layout() error {
 // This method handles cursor positioning, debug information display, and
 // coordinates the rendering of all through the renderer.
 func (ui *UI) Draw() {
-	if !ui.dirty {
+	if !ui.dirty.Load() {
 		return
 	}
 
@@ -417,7 +422,7 @@ func (ui *UI) Draw() {
 	ui.ShowDebug()
 	ui.renderer.Flush()
 
-	ui.dirty = false
+	ui.dirty.Store(false)
 }
 
 // Redraw renders just a single widget, if its state changed. No new layout is
@@ -440,7 +445,7 @@ func (ui *UI) DrawWidget(widget Widget) {
 
 	// Refresh, if it is not on the top layer
 	if layer == nil || len(ui.layers) == 0 || ui.layers[len(ui.layers)-1] != layer {
-		ui.dirty = true
+		ui.dirty.Store(true)
 		ui.Draw()
 		return
 	}
@@ -465,9 +470,10 @@ func (ui *UI) Redraw(widget Widget) {
 
 // Refresh triggers a complete screen redraw for all visible
 // This method sets the dirty flag and signals the main event loop to perform
-// a full rendering pass on the next iteration.
+// a full rendering pass on the next iteration. It is safe to call from any
+// goroutine.
 func (ui *UI) Refresh() {
-	ui.dirty = true
+	ui.dirty.Store(true)
 	select {
 	case ui.refresh <- struct{}{}:
 	default: // Channel is full, redraw already pending

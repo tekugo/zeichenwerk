@@ -199,7 +199,7 @@ func (p *commandsPanel) Render(r *Renderer) {
 			// Shortcut — right-aligned in its own style
 			if item.cmd.Shortcut != "" && shortcutW > 0 {
 				r.Set(shortStyle.Foreground(), shortStyle.Background(), shortStyle.Font())
-				r.Text(cx+cw-shortcutW, y, item.cmd.Shortcut, shortcutW)
+				r.Text(cx+cw-shortcutW-1, y, item.cmd.Shortcut, shortcutW)
 			}
 		}
 	}
