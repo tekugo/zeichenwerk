@@ -86,6 +86,13 @@ type UI struct {
 	redraw  chan Widget   // Buffered channel for triggering individual widget redraws (performance optimization)
 	refresh chan struct{} // Buffered channel for triggering full screen redraws
 
+	// Posted functions waiting to run on the event loop. A slice guarded by a
+	// mutex instead of a buffered channel, so Post never blocks and never
+	// drops work, even when called from the event loop itself.
+	postMu  sync.Mutex
+	posted  []func()
+	postSig chan struct{} // capacity 1; signals that posted is non-empty
+
 	// Widget state tracking
 	focus      Widget   // Currently focused widget that receives keyboard input and cursor positioning
 	focusStack []Widget // Focus saved before each popup layer was opened; restored on Close
@@ -155,6 +162,7 @@ func NewUI(theme *Theme, root Container) *UI {
 		events:    make(chan tcell.Event, 10),
 		redraw:    make(chan Widget, 10), // Initialize redraw channel with buffer
 		refresh:   make(chan struct{}, 1),
+		postSig:   make(chan struct{}, 1),
 	}
 	ui.dirty.Store(true) // the first frame always has to be drawn
 
@@ -415,7 +423,7 @@ func (ui *UI) Draw() {
 
 	ui.refreshs++
 	for i := range len(ui.layers) {
-		ui.layers[i].Render(ui.renderer)
+		RenderChild(ui.renderer, ui.layers[i])
 	}
 
 	ui.ShowCursor()
@@ -873,18 +881,20 @@ func (ui *UI) Quit() {
 // and forward them to the main event loop channel. This prevents the main
 // loop from blocking on event polling.
 func (ui *UI) Run() error {
-	var err error
-
-	// Initialize screen
-	ui.screen, err = tcell.NewScreen()
+	screen, err := tcell.NewScreen()
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrScreenInit, err)
 	}
-
-	if err := ui.screen.Init(); err != nil {
+	if err := screen.Init(); err != nil {
 		return fmt.Errorf("%w: %w", ErrScreenInit, err)
 	}
+	return ui.run(screen)
+}
 
+// run drives the event loop on an initialised screen. It is separate from Run
+// so tests can supply a mock screen.
+func (ui *UI) run(screen tcell.Screen) error {
+	ui.screen = screen
 	defer func() {
 		ui.screen.Fini()
 		if r := recover(); r != nil {
@@ -922,20 +932,67 @@ func (ui *UI) Run() error {
 			ui.DrawWidget(widget)
 		case <-ui.refresh:
 			ui.Draw()
+		case <-ui.postSig:
+			ui.runPosted()
 		case event := <-ui.events:
 			ui.Handle(event)
 		}
 	}
 }
 
+// Post schedules fn to run on the event loop, the only goroutine that may
+// change widget state. Use it to hand results of background work to the UI:
+//
+//	go func() {
+//	    result := slowQuery()
+//	    ui.Post(func() { table.Set(result) })
+//	}()
+//
+// Post is safe to call from any goroutine, including the event loop itself,
+// and before Run. It never blocks. Functions run in the order they were
+// posted, followed by a full redraw. Functions posted after Quit never run.
+func (ui *UI) Post(fn func()) {
+	if fn == nil {
+		return
+	}
+	ui.postMu.Lock()
+	ui.posted = append(ui.posted, fn)
+	ui.postMu.Unlock()
+	select {
+	case ui.postSig <- struct{}{}:
+	default: // a signal is already pending; runPosted picks up fn as well
+	}
+}
+
+// runPosted executes all currently posted functions. Functions posted while
+// they run are left for the next signal, so a function that re-posts itself
+// cannot starve event handling.
+func (ui *UI) runPosted() {
+	ui.postMu.Lock()
+	fns := ui.posted
+	ui.posted = nil
+	ui.postMu.Unlock()
+
+	for _, fn := range fns {
+		fn()
+	}
+	ui.Refresh()
+}
+
 // EventLoop continuously polls for tcell events and forwards them to the main event loop.
 // This method runs in a separate goroutine to prevent blocking the main event loop
 // during event polling operations.
 func (ui *UI) EventLoop() {
-	for {
-		ev := <-ui.screen.EventQ()
-		if ev != nil {
-			ui.events <- ev
+	for ev := range ui.screen.EventQ() {
+		if ev == nil {
+			continue
+		}
+		// Without the quit case this goroutine would block forever on a full
+		// events channel once the main loop has returned.
+		select {
+		case ui.events <- ev:
+		case <-ui.quit:
+			return
 		}
 	}
 }

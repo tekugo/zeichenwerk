@@ -88,8 +88,8 @@ func (c *Collapsible) Render(r *Renderer) {
 	}
 	r.Text(cx, cy, indicator+c.title, cw)
 
-	if c.expanded && c.child != nil {
-		c.child.Render(r)
+	if c.expanded {
+		RenderChild(r, c.child)
 	}
 }
 

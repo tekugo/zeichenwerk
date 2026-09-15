@@ -67,9 +67,6 @@ func (c *Combo) Hint() (int, int) {
 
 // Render draws the current value with a ▼ indicator at the right edge.
 func (c *Combo) Render(r *Renderer) {
-	if c.Flag(FlagHidden) {
-		return
-	}
 	c.Component.Render(r)
 	cx, cy, cw, _ := c.Content()
 	if cw < 1 {

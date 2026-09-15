@@ -28,11 +28,18 @@ Each principle is tagged with the layer it applies to:
 - `[core]` `Children()` MUST return an empty slice, never nil
 - `[core]` `Layout()` MUST only compute and apply bounds via `SetBounds()`; it MUST NOT produce visual output
 - `[core]` `Render()` MUST NOT modify widget state; all geometry is already resolved by the time `Render()` is called
+- `[core]` Widget state belongs to the event loop. Event handlers, posted functions and `Render` run there, one at a time. Other goroutines MUST NOT call widget methods (including `Set`, `SetFlag`, `Relayout`) and MUST hand changes over with `ui.Post(fn)` or `widgets.Post(w, fn)`. Only `Post`, `Redraw`, `Refresh` and `Quit` are safe from any goroutine. Background work itself (I/O, computation) stays off the loop; only the result is posted.
 - `[widgets]` Use `Redraw(w)` for visual-only updates; use `Relayout(w)` when the widget's `Hint()` changes
 - `[core]` `FlagHidden` suppresses rendering **and** input — hidden widgets are skipped
   by mouse hit-testing (`FindAt`) and tab-order focus traversal. Layout bounds
   are unaffected: the widget still occupies its slot, so revealing it later is
   cheap and does not disturb surrounding geometry.
+- `[widgets]` Visibility is enforced by whoever renders a widget, not by the widget
+  itself. Containers MUST draw every child through `RenderChild(r, child)`, which
+  skips nil and hidden children; `UI.DrawWidget` checks the widget and its
+  ancestors. `Render` implementations, including `Component.Render`, MUST NOT
+  check `FlagHidden` themselves: a check there cannot stop the embedding
+  widget's `Render` from drawing and only hides missing `RenderChild` calls.
 - `[widgets]` Widgets that accept keyboard input MUST set `FlagFocusable` in their constructor
 - `[widgets]` Every widget MUST implement `Apply(theme *Theme)` and call `theme.Apply(w, w.Selector("type"))`
 - `[all]` Programming invariant violations (wrong dimensions, empty stacks) SHOULD panic; runtime conditions (nil child) MUST return an error

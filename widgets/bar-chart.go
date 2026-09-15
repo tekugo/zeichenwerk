@@ -250,9 +250,6 @@ func (c *BarChart) Hint() (int, int) {
 
 // Render draws the bar chart.
 func (c *BarChart) Render(r *Renderer) {
-	if c.Flag(FlagHidden) {
-		return
-	}
 	c.Component.Render(r)
 	if c.horizontal {
 		c.renderHorizontal(r)

@@ -8,6 +8,60 @@ and this project adheres to
 
 ---
 
+## Unreleased
+
+### Added
+
+- **`UI.Post(fn func())` and `widgets.Post(widget, fn)`.** Run a function on
+  the event loop from any goroutine. Post never blocks, never drops work,
+  keeps the order of posted functions and may also be called from the loop
+  itself or before `Run`. A full redraw follows each batch. This is now the
+  supported way for background work to update widgets; see
+  `doc/principles.md`.
+- `core.Root` gained `Post`. `*UI` is the only implementation in this module;
+  custom `Root` implementations need to add the method.
+
+### Fixed
+
+- **Data races in animated widgets.** `Animation` ticks were executed on the
+  ticker goroutine while the event loop rendered the same widget. In
+  `Spinner`, a frame rendered between `index++` and the wrap-around could
+  panic with `index out of range`. Frames are now posted to the event loop and
+  coalesced while the loop is busy (affects `Spinner`, `Marquee`, `Shimmer`,
+  `Typewriter`, `Scanner`, `Clock`, `Grow`).
+- **`Animation.Stop` could be lost.** It sent on an unbuffered channel with a
+  `default` branch, so a stop issued while a frame was running was dropped and
+  the animation kept running. Each run now gets a buffered stop channel, and a
+  `Stop` while idle no longer affects the next `Start`.
+- **Hidden widgets were still drawn.** `Component.Render` returned early for
+  `FlagHidden`, but only from its own body: widgets that draw content after
+  calling it (`Static`, `Button`, `List`, `Text`, `Deck`, `Box`, `Flex`, …)
+  kept rendering while hidden. Containers now render children through the
+  new `core.RenderChild(r, child)`, which skips nil and hidden children —
+  `Flex`, `Grid`, `Box`, `Card`, `Collapsible`, `Dialog`, `Viewport`,
+  `Switcher`, `FormGroup`, `Form`, `Grow`, `CRT`, `Preview` and the UI's
+  layers. Custom leaf widgets are covered automatically; custom containers
+  must switch to `RenderChild`. Layout is unchanged: hidden widgets keep
+  their slot.
+
+### Changed
+
+- **Widgets no longer check `FlagHidden` in `Render`.** The checks in
+  `Component.Render` and in `Marquee`, `Shimmer`, `Progress`, `Input`,
+  `Combo`, `Radio`, `Tiles`, `Select`, `Slider`, `Dialog`, `BarChart`,
+  `Breadcrumb`, `Typewriter` and `Spinner` were removed; visibility is
+  enforced only by `RenderChild` and `UI.DrawWidget`. Calling `w.Render(r)`
+  directly on a hidden widget now draws it. Custom containers that still call
+  `child.Render(r)` will show hidden children and must use `RenderChild`.
+- `CRT.PowerOff` calls `onDone` on the event loop.
+- `UI.EventLoop` no longer blocks forever on a full event channel after the
+  main loop has returned.
+- Demos (`cmd/demo`, `cmd/showcase`, `cmd/compose`) updated `Text`,
+  `Sparkline` and `Heatmap` widgets directly from ticker goroutines; they now
+  use `Post`.
+
+---
+
 ## v1.1.1 — 2026-05-16
 
 Housekeeping release — no library code changes. Command-only apps moved

@@ -61,10 +61,6 @@ func (s *Select) Hint() (int, int) {
 
 // Render draws the Select widget using the given renderer.
 func (s *Select) Render(r *Renderer) {
-	if s.Flag(FlagHidden) {
-		return
-	}
-
 	// Render the component style
 	s.Component.Render(r)
 

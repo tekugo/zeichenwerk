@@ -406,9 +406,6 @@ func (t *Tiles) handleMouse(event *tcell.EventMouse) bool {
 // ---- Rendering -------------------------------------------------------------
 
 func (t *Tiles) Render(r *Renderer) {
-	if t.Flag(FlagHidden) {
-		return
-	}
 	t.Component.Render(r)
 
 	cx, cy, cw, ch := t.Content()

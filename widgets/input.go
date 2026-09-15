@@ -470,11 +470,6 @@ func (i *Input) handleKey(evt *tcell.EventKey) bool {
 // This method handles the display of user input text or placeholder text
 // depending on the input's current state and content.
 func (i *Input) Render(r *Renderer) {
-	// Do not render hidden Inputs
-	if i.Flag(FlagHidden) {
-		return
-	}
-
 	// Render common component elements (style, border, ...)
 	i.Component.Render(r)
 

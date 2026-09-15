@@ -162,9 +162,6 @@ func (s *Slider) thumbColumn(w int) int {
 // single state-resolved style — there is no separate thumb style, and
 // Render does not change the renderer's style mid-draw.
 func (s *Slider) Render(r *Renderer) {
-	if s.Flag(FlagHidden) {
-		return
-	}
 	s.Component.Render(r)
 
 	x, y, w, h := s.Content()

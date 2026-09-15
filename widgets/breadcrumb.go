@@ -229,9 +229,6 @@ func (bc *Breadcrumb) renderWidth(start int) int {
 
 // Render draws the breadcrumb.
 func (bc *Breadcrumb) Render(r *Renderer) {
-	if bc.Flag(FlagHidden) {
-		return
-	}
 	bc.Component.Render(r)
 	cx, cy, cw, _ := bc.Content()
 	if cw < 1 || len(bc.segments) == 0 {

@@ -63,9 +63,11 @@ This is a TUI component library based on `tcell/v3`. Key types:
 - All widgets embed `Component` and implement `Render(*Renderer)` and `Apply(*Theme)`
 - Every new widget MUST be registered in `Builder` (add a method) and `compose/compose.go` (add a function)
 - Containers call `child.SetBounds` and `child.SetParent` during `Layout()`; never touch tcell directly
+- Containers MUST render children with `RenderChild(r, child)`, never `child.Render(r)`, so hidden children (`FlagHidden`) are skipped
 - Rendering is top-down: `UI.Draw` → each layer → each container → each child
 - Events bubble from focused widget up through parents; return `true` from a handler to stop propagation
 - `Redraw(widget)` queues a single-widget redraw; call after any state change that affects rendering
+- Widget state MUST only change on the event loop. Goroutines (tickers, I/O, long computations) MUST pass results via `ui.Post(fn)` / `widgets.Post(widget, fn)`; only `Post`, `Redraw`, `Refresh` and `Quit` are goroutine-safe. `Animation` already posts its frames, so `Tick` implementations need no locking
 
 ### Selector format
 
@@ -203,6 +205,7 @@ core.FindAll[T any](container) []T                     // All widgets of type T 
 core.FindAt(container, x, y) Widget                    // Deepest widget at screen coordinates
 core.Traverse(container, func(Widget) bool)            // Depth-first walk; return false to skip subtree
 core.Layout(container) error                           // Recursively layout container subtree
+core.RenderChild(r, child)                             // Render child unless nil or hidden; use in container Render
 ```
 
 From `widgets` package:
@@ -213,6 +216,7 @@ widgets.OnSelect(widget, func(int) bool)               // per event; see widgets
 widgets.OnChange(widget, func(string) bool)            // full set (OnAccept, OnEnter, OnHide, OnShow, …).
 widgets.OnKey(widget, func(*tcell.EventKey) bool)      //
 widgets.OnMouse(widget, func(*tcell.EventMouse) bool)  //
+widgets.Post(widget, func())                           // Run on the event loop; use from goroutines
 widgets.Redraw(widget)                                 // Queue single-widget redraw (cheap repaint)
 widgets.Relayout(widget)                               // Re-run layout starting at widget; redraw
 widgets.FindRoot(widget) Root                          // Walk up to the *UI / root container

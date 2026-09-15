@@ -140,11 +140,6 @@ func (d *Dialog) Layout() error {
 
 // Render draws the dialog: title bar, background fill, border, and body widget.
 func (d *Dialog) Render(r *Renderer) {
-	// Check if the widget is visible
-	if d.Flag(FlagHidden) {
-		return
-	}
-
 	// Determine the style to use based on the widget state
 	state := d.State()
 	if state != "" {
@@ -190,7 +185,5 @@ func (d *Dialog) Render(r *Renderer) {
 	}
 
 	// Render the child
-	if d.child != nil {
-		d.child.Render(r)
-	}
+	RenderChild(r, d.child)
 }

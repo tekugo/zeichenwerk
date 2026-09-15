@@ -245,7 +245,7 @@ func TestComponent_Selector_WithClassAndID(t *testing.T) {
 	}
 }
 
-// ── FlagHidden prevents Render ────────────────────────────────────────────────
+// ── FlagHidden prevents rendering via RenderChild ─────────────────────────────
 
 func TestComponent_FlagHidden_SkipsBackgroundFill(t *testing.T) {
 	c := NewComponent("c", "")
@@ -253,19 +253,14 @@ func TestComponent_FlagHidden_SkipsBackgroundFill(t *testing.T) {
 	c.SetStyle("", NewStyle("").WithColors("white", "black")) // background set → would Fill with " "
 
 	cs := NewTestScreen()
-	r := NewRenderer(cs, NewTheme())
-
-	// Without hidden: background fill should write spaces
-	c.Render(r)
+	RenderChild(NewRenderer(cs, NewTheme()), c)
 	if cs.Get(0, 0) != " " {
 		t.Errorf("visible component with background should fill with space; got %q", cs.Get(0, 0))
 	}
 
-	// With hidden: nothing written
 	cs2 := NewTestScreen()
-	r2 := NewRenderer(cs2, NewTheme())
 	c.SetFlag(FlagHidden, true)
-	c.Render(r2)
+	RenderChild(NewRenderer(cs2, NewTheme()), c)
 	if cs2.Get(0, 0) != "" {
 		t.Errorf("hidden component should not fill background; got %q at (0,0)", cs2.Get(0, 0))
 	}

@@ -523,11 +523,14 @@ func logMonitorScreen(b *Builder) {
 		ticker = time.NewTicker(1200 * time.Millisecond)
 		go func() {
 			for range ticker.C {
-				if !paused {
-					if logText, ok := Find(container, "log-text").(*Text); ok {
-						logText.Add(generateLogLine())
+				// Widgets belong to the event loop; the ticker only posts work to it.
+				Post(container, func() {
+					if !paused {
+						if logText, ok := Find(container, "log-text").(*Text); ok {
+							logText.Add(generateLogLine())
+						}
 					}
-				}
+				})
 			}
 		}()
 		return true

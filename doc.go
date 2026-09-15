@@ -70,4 +70,24 @@
 //
 // For simple examples see [Static] and [Button]; for containers see [Flex],
 // [Grid], and [Switcher].
+//
+// # Concurrency
+//
+// Widgets are not synchronized. Event handlers and rendering run on the event
+// loop started by [UI.Run], one at a time, and only that loop may change widget
+// state. Slow work belongs in a goroutine; hand its result to the loop with
+// [UI.Post] (or [widgets.Post] when only a widget is at hand):
+//
+//	go func() {
+//	    rows, err := loadRows()
+//	    ui.Post(func() {
+//	        if err != nil {
+//	            status.Set(err.Error())
+//	            return
+//	        }
+//	        table.Set(NewArrayTableProvider(headers, rows))
+//	    })
+//	}()
+//
+// Post, Redraw, Refresh and Quit are safe to call from any goroutine.
 package zeichenwerk

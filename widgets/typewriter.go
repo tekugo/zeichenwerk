@@ -182,9 +182,6 @@ func (tw *Typewriter) Tick() {
 
 // Render draws the currently revealed text and optional cursor.
 func (tw *Typewriter) Render(r *Renderer) {
-	if tw.Flag(FlagHidden) {
-		return
-	}
 	tw.Component.Render(r)
 
 	cx, cy, cw, ch := tw.Content()

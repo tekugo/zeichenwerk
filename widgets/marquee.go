@@ -132,9 +132,6 @@ func (m *Marquee) Tick() {
 
 // Render draws the marquee to the screen.
 func (m *Marquee) Render(r *Renderer) {
-	if m.Flag(FlagHidden) {
-		return
-	}
 	m.Component.Render(r)
 
 	cx, cy, cw, _ := m.Content()

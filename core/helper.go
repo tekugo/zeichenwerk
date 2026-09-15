@@ -214,3 +214,19 @@ func Traverse(container Container, fn func(Widget) bool) {
 		}
 	}
 }
+
+// RenderChild renders child unless it is nil or hidden. Containers MUST use
+// it for every child they draw: FlagHidden is enforced by whoever renders a
+// widget, just like FindAt and focus traversal skip hidden widgets, so leaf
+// widgets need no visibility check of their own. Layout is not affected; a
+// hidden child keeps its bounds.
+//
+// Parameters:
+//   - r:     Renderer to draw with.
+//   - child: Widget to render; nil and hidden widgets are skipped.
+func RenderChild(r *Renderer, child Widget) {
+	if child == nil || child.Flag(FlagHidden) {
+		return
+	}
+	child.Render(r)
+}

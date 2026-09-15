@@ -60,7 +60,7 @@ func (f *Flex) Apply(theme *Theme) {
 func (f *Flex) Render(r *Renderer) {
 	f.Component.Render(r)
 	for _, child := range f.children {
-		child.Render(r)
+		RenderChild(r, child)
 	}
 }
 

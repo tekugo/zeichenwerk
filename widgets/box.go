@@ -86,9 +86,7 @@ func (b *Box) Render(r *Renderer) {
 		// Use boxStyle margin for positioning to align with the border
 		r.Text(b.x+style.Margin().Left+2, b.y+style.Margin().Top, " "+b.Title+" ", 0)
 	}
-	if b.child != nil {
-		b.child.Render(r)
-	}
+	RenderChild(r, b.child)
 }
 
 // ---- Setter ---------------------------------------------------------------

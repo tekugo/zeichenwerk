@@ -121,13 +121,14 @@ Additional public methods:
 
 ## Animation
 
-Embedded struct for timed animations. Manages ticker and goroutine.
+Embedded struct for timed animations. A goroutine keeps the timing; every
+frame is posted to the event loop, so `Tick` may change widget state.
 
 - `Refresh()` — triggers widget redraw
 - `Running() bool` — true if animation is active
-- `Start(interval time.Duration)` — starts animation goroutine
-- `Stop()` — stops animation gracefully
-- `Tick()` — called on each frame (override in embedding struct)
+- `Start(interval time.Duration)` — starts the ticker goroutine
+- `Stop()` — stops the animation; a frame already posted may still run once
+- `Tick()` — called on each frame on the event loop (override in embedding struct)
 
 ## UI
 
@@ -146,6 +147,7 @@ Root application class managing screen, events, and rendering.
 - `Logs() *TableLog` — returns table log widget
 - `NewBuilder() *Builder` — creates builder with current theme
 - `Popup(x, y, w, h int, popup Container)` — shows container as overlay
+- `Post(fn func())` — runs `fn` on the event loop; the way for goroutines to change widget state (never blocks, keeps order, full redraw afterwards)
 - `Redraw(widget Widget)` — queues widget for individual redraw
 - `Refresh()` — queues full screen redraw
 - `Run() error` — starts main event loop (blocks)

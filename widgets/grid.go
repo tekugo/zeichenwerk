@@ -650,7 +650,7 @@ func (g *Grid) Render(r *Renderer) {
 
 	// Render the children
 	for _, cell := range g.cells {
-		cell.content.Render(r)
+		RenderChild(r, cell.content)
 	}
 
 	// If no grid lines should be rendered, we are done

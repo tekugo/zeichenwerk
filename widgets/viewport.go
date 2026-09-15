@@ -272,7 +272,7 @@ func (v *Viewport) Render(r *Renderer) {
 	r.Clip(x, y, iw, ih)
 	r.Translate(-v.tx, -v.ty)
 	v.child.SetBounds(-v.tx, -v.ty, cw, ch)
-	v.child.Render(r)
+	RenderChild(r, v.child)
 	r.Clip(0, 0, 0, 0)
 	r.Translate(0, 0)
 }

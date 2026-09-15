@@ -246,8 +246,6 @@ func (fg *FormGroup) Render(r *Renderer) {
 
 	// Render form control widgets (inputs, checkboxes, etc.)
 	for _, child := range fg.Children() {
-		if !child.Flag(FlagHidden) {
-			child.Render(r)
-		}
+		RenderChild(r, child)
 	}
 }

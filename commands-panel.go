@@ -133,9 +133,6 @@ func (p *commandsPanel) ensureVisible() {
 
 // Render draws the separator line and all visible command rows.
 func (p *commandsPanel) Render(r *Renderer) {
-	if p.Flag(FlagHidden) {
-		return
-	}
 	p.Component.Render(r)
 	cx, cy, cw, _ := p.Content()
 

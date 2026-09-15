@@ -126,9 +126,6 @@ func (sh *Shimmer) Hint() (int, int) {
 
 // Render draws the shimmer widget to the screen.
 func (sh *Shimmer) Render(r *Renderer) {
-	if sh.Flag(FlagHidden) {
-		return
-	}
 	sh.Component.Render(r)
 
 	cx, cy, cw, ch := sh.Content()

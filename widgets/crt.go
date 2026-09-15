@@ -153,7 +153,7 @@ func (c *CRT) Render(r *Renderer) {
 
 	switch phase {
 	case crtPhaseIdle:
-		c.child.Render(r)
+		RenderChild(r, c.child)
 
 	case crtPhaseOn:
 		if ticker == nil {
@@ -194,7 +194,7 @@ func (c *CRT) renderCRTEffect(r *Renderer, phase crtPhase, step, pulse, end int)
 	if bandH > 0 {
 		r.Clip(c.x, clipY, c.width, bandH)
 		r.Translate(-c.x, -c.y)
-		c.child.Render(r)
+		RenderChild(r, c.child)
 		r.Clip(0, 0, 0, 0)
 		r.Translate(0, 0)
 
@@ -351,7 +351,7 @@ func (c *CRT) Start(interval time.Duration) {
 }
 
 // PowerOff begins the power-off animation at the given tick interval. When
-// the animation completes, onDone is called (typically ui.Quit). If the
+// the animation completes, onDone is called on the event loop (typically ui.Quit). If the
 // power-on animation is still running, PowerOff interrupts it and begins
 // contracting from the current position. Calling PowerOff a second time
 // while a power-off animation is already running is a no-op.
@@ -392,7 +392,7 @@ func (c *CRT) PowerOff(interval time.Duration, onDone func()) {
 	go func() {
 		<-savedDone
 		if onDone != nil {
-			onDone()
+			Post(c, onDone) // callers may touch widgets in onDone
 		}
 	}()
 }

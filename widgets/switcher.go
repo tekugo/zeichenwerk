@@ -72,7 +72,7 @@ func (s *Switcher) Refresh() {
 func (s *Switcher) Render(r *Renderer) {
 	s.Component.Render(r)
 	if s.selected >= 0 && s.selected < len(s.panes) {
-		s.panes[s.selected].Render(r)
+		RenderChild(r, s.panes[s.selected])
 	}
 }
 

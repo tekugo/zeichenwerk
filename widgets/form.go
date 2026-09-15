@@ -135,7 +135,7 @@ func (f *Form) Layout() error {
 // Its child (e.g., FormGroup) is responsible for rendering.
 func (f *Form) Render(r *Renderer) {
 	f.Component.Render(r)
-	f.child.Render(r)
+	RenderChild(r, f.child)
 }
 
 // Update returns an event handler that writes the changed value back to the

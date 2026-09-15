@@ -72,10 +72,6 @@ func (r *Radio) Hint() (int, int) {
 // base style. The on/off glyphs are looked up in the theme on each render so
 // theme switches take effect without rebuilding the widget.
 func (r *Radio) Render(rd *Renderer) {
-	if r.Flag(FlagHidden) {
-		return
-	}
-
 	// Base widget paint (background + border).
 	r.Component.Render(rd)
 

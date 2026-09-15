@@ -1612,17 +1612,21 @@ func sparklineDemo(builder *Builder) {
 					v01 := (math.Sin(phase*0.7) + 1.0) / 2.0
 					phase += 0.25
 
-					rbRel.Add(v)
-					rbAbs.Add(v)
-					rbThr.Add(v01)
-					rbGrad.Add(v01)
-					rbMulti.Add(v)
+					// The sparklines read these buffers while rendering, so
+					// they are only written on the event loop.
+					Post(container, func() {
+						rbRel.Add(v)
+						rbAbs.Add(v)
+						rbThr.Add(v01)
+						rbGrad.Add(v01)
+						rbMulti.Add(v)
 
-					spRel.Refresh()
-					spAbs.Refresh()
-					spThr.Refresh()
-					spGrad.Refresh()
-					spMulti.Refresh()
+						spRel.Refresh()
+						spAbs.Refresh()
+						spThr.Refresh()
+						spGrad.Refresh()
+						spMulti.Refresh()
+					})
 				}
 			}
 		}()
@@ -1698,7 +1702,8 @@ func heatmapDemo(builder *Builder) {
 					if r >= 8 && r < 18 && c < 5 {
 						base = 0.5
 					}
-					hm.SetValue(r, c, base+next()*0.5)
+					value := base + next()*0.5
+					Post(container, func() { hm.SetValue(r, c, value) })
 				}
 			}
 		}()

@@ -130,11 +130,11 @@ func (g *Grow) Render(r *Renderer) {
 			r.Clip(g.x, g.y, g.width, g.step)
 		}
 		r.Translate(-g.x, -g.y)
-		g.child.Render(r)
+		RenderChild(r, g.child)
 		r.Clip(0, 0, 0, 0)
 		r.Translate(0, 0)
 	} else {
-		g.child.Render(r)
+		RenderChild(r, g.child)
 	}
 }
 

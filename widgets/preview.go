@@ -158,7 +158,5 @@ func (p *Preview) Layout() error {
 // without this explicit call the target wouldn't appear.
 func (p *Preview) Render(r *Renderer) {
 	p.Component.Render(r)
-	if p.target != nil {
-		p.target.Render(r)
-	}
+	RenderChild(r, p.target)
 }

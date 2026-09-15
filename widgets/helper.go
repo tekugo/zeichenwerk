@@ -35,6 +35,17 @@ func ID(widget Widget) string {
 	}
 }
 
+// Post runs fn on the event loop of the UI the widget belongs to. Use it from
+// goroutines instead of calling widget methods directly. If the widget is not
+// attached to a UI yet, nothing is rendering it, so fn runs immediately.
+func Post(widget Widget, fn func()) {
+	if root := FindRoot(widget); root != nil {
+		root.Post(fn)
+	} else {
+		fn()
+	}
+}
+
 // Redraw queues a single widget for redraw.
 func Redraw(widget Widget) {
 	root := FindRoot(widget)

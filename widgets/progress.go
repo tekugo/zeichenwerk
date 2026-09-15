@@ -119,11 +119,6 @@ func (p *Progress) Info() string {
 // Render implements the Widget interface. It delegates to the appropriate
 // orientation-specific renderer.
 func (p *Progress) Render(r *Renderer) {
-	// Check if the widget is visible
-	if p.Flag(FlagHidden) {
-		return
-	}
-
 	// Render component styling
 	p.Component.Render(r)
 

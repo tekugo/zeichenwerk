@@ -582,11 +582,14 @@ func logMonitorScreen(theme *core.Theme) core.Widget {
 		ticker = time.NewTicker(1200 * time.Millisecond)
 		go func() {
 			for range ticker.C {
-				if !paused {
-					if logText, ok := core.Find(container, "log-text").(*widgets.Text); ok {
-						logText.Add(generateLogLine())
+				// Widgets belong to the event loop; the ticker only posts work to it.
+				widgets.Post(container, func() {
+					if !paused {
+						if logText, ok := core.Find(container, "log-text").(*widgets.Text); ok {
+							logText.Add(generateLogLine())
+						}
 					}
-				}
+				})
 			}
 		}()
 		return true

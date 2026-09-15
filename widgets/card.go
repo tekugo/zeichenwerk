@@ -85,12 +85,8 @@ func (c *Card) Render(r *Renderer) {
 		r.Set(titleStyle.Foreground(), titleStyle.Background(), titleStyle.Font())
 		r.Text(c.x+style.Margin().Left+2, c.y+style.Margin().Top, " "+c.Title+" ", 0)
 	}
-	if c.content != nil {
-		c.content.Render(r)
-	}
-	if c.footer != nil {
-		c.footer.Render(r)
-	}
+	RenderChild(r, c.content)
+	RenderChild(r, c.footer)
 }
 
 // ---- Container interface ---------------------------------------------------

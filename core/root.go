@@ -29,6 +29,11 @@ type Root interface {
 	// by the application.
 	Popup(x, y, w, h int, container Container)
 
+	// Post schedules fn to run on the event loop. It is the only safe way
+	// for other goroutines to change widget state; it never blocks and may
+	// be called from any goroutine, including the event loop itself.
+	Post(fn func())
+
 	// Redraw marks the given widget dirty so that the next rendering pass
 	// repaints only that widget's bounds. Passing the root itself requests
 	// a full redraw. This is the optimized counterpart to Widget.Refresh,

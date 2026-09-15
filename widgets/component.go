@@ -240,7 +240,8 @@ func (c *Component) Refresh() {
 // margin, border and padding. It also considers the state of the widget for
 // rendering and style resolution.
 //
-// If the widget is hidden, rendering is skipped. The widget's state is
+// Render does not check FlagHidden; containers skip hidden widgets via
+// RenderChild before calling Render. The widget's state is
 // determined by State() with priority: disabled > pressed > focused > hovered.
 // The style for the state (e.g., ":focused") is looked up via Style() with
 // fallback order: exact selector, then part, then state, then default.
@@ -248,11 +249,6 @@ func (c *Component) Refresh() {
 // Parameters:
 //   - r: The renderer to use for rendering the widget
 func (c *Component) Render(r *Renderer) {
-	// Check if the widget is visible
-	if c.Flag(FlagHidden) {
-		return
-	}
-
 	// Determine the style to use based on the widget state
 	state := c.State()
 	if state != "" {
